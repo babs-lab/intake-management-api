@@ -24,60 +24,54 @@ class RoleSeeder extends Seeder
 
         // Assign all permissions to super-admin
         $superAdminRole = Role::findByName('super-admin');
-        $superAdminRole->givePermissionTo(['manage-users', 'view-logs', 'manage-roles']);
+        $superAdminRole->syncPermissions(['manage-users', 'view-logs', 'manage-roles']);
 
-        // Create super admin user (idempotent)
-        $superAdmin = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
+        $testUsers = [
             [
-                'name' => 'Super Admin',
-                'password' => bcrypt('password'),
+                'email' => 'admin@example.com',
+                'name' => 'Super User',
                 'employee_id' => 'EMP000',
                 'department' => 'IT',
-            ]
-        );
-        if (!$superAdmin->hasRole('super-admin')) {
-            $superAdmin->assignRole('super-admin');
-        }
-
-        // Create existing users
-        $pmoUser = User::firstOrCreate(
-            ['email' => 'pmo@example.com'],
+                'role' => 'super-admin',
+            ],
             [
+                'email' => 'pmo@example.com',
                 'name' => 'PMO Lead',
-                'password' => bcrypt('password'),
                 'employee_id' => 'EMP001',
                 'department' => 'PMO',
-            ]
-        );
-        if (!$pmoUser->hasRole('pmo')) {
-            $pmoUser->assignRole('pmo');
-        }
-
-        $approverUser = User::firstOrCreate(
-            ['email' => 'approver@example.com'],
+                'role' => 'pmo',
+            ],
             [
-                'name' => 'Committee Member',
-                'password' => bcrypt('password'),
+                'email' => 'approver@example.com',
+                'name' => 'Approver User',
                 'employee_id' => 'EMP002',
                 'department' => 'Executive',
-            ]
-        );
-        if (!$approverUser->hasRole('approver')) {
-            $approverUser->assignRole('approver');
-        }
-
-        $requesterUser = User::firstOrCreate(
-            ['email' => 'user@example.com'],
+                'role' => 'approver',
+            ],
             [
-                'name' => 'John Doe',
-                'password' => bcrypt('password'),
+                'email' => 'user@example.com',
+                'name' => 'Requester User',
                 'employee_id' => 'EMP003',
                 'department' => 'IT',
-            ]
-        );
-        if (!$requesterUser->hasRole('requester')) {
-            $requesterUser->assignRole('requester');
+                'role' => 'requester',
+            ],
+        ];
+
+        foreach ($testUsers as $data) {
+            $user = User::updateOrCreate(
+                ['email' => $data['email']],
+                [
+                    'name' => $data['name'],
+                    'password' => 'password',
+                    'employee_id' => $data['employee_id'],
+                    'department' => $data['department'],
+                    'email_verified_at' => now(),
+                ]
+            );
+
+            if (!$user->hasRole($data['role'])) {
+                $user->syncRoles([$data['role']]);
+            }
         }
     }
 }
